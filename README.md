@@ -1,0 +1,16 @@
+# Labs do Cisco Packet Tracer
+
+Arquivos de laboratório do Cisco Packet Tracer usados nos posts do [cod3x.net](https://cod3x.net/). Cada pasta tem o arquivo `.pkt`, pronto para abrir, e um README com a topologia, os endereços e o link para o passo a passo.
+
+Os arquivos foram salvos no **Packet Tracer 9.0.1**; versões mais antigas podem não abrir.
+
+| Pasta | Lab | Passo a passo |
+|---|---|---|
+| [`dhcp-4-pcs`](dhcp-4-pcs/) | servidor DHCP, switch 2960 e 4 PCs | [roteiro pela interface](https://cod3x.net/roteiro-packet-tracer-dhcp-interface/) e [versão por script](https://cod3x.net/packet-tracer-laboratorio-dhcp-por-script/) |
+| [`dhcp-internet-nat`](dhcp-internet-nat/) | servidor DHCP, impressora com IP fixo, 2 PCs, roteador com NAT, modem DSL, nuvem e servidor da internet com HTTP e DNS | [Servidor DHCP no Packet Tracer](https://cod3x.net/servidor-dhcp-packet-tracer/) |
+
+Para montar e conferir labs por script, veja também o [PT Controle](https://github.com/helio-andrade/pt-controle).
+
+## Licença
+
+MIT. O Cisco Packet Tracer é da Cisco e não faz parte deste repositório.

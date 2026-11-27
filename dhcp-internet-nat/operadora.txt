@@ -1,0 +1,21 @@
+! Configuração do roteador Operadora (Cisco 1941) do lab dhcp-internet-nat
+enable
+configure terminal
+hostname Operadora
+interface g0/0
+ description WAN
+ ip address 203.0.113.2 255.255.255.252
+ ip nat outside
+ no shutdown
+ exit
+interface g0/1
+ description LAN
+ ip address 192.168.10.1 255.255.255.0
+ ip nat inside
+ no shutdown
+ exit
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+access-list 1 permit 192.168.10.0 0.0.0.255
+ip nat inside source list 1 interface g0/0 overload
+end
+write memory
