@@ -8,6 +8,7 @@ Os arquivos foram salvos no **Packet Tracer 9.0.1**; versões mais antigas podem
 |---|---|---|
 | [`dhcp-4-pcs`](dhcp-4-pcs/) | servidor DHCP, switch 2960 e 4 PCs | [roteiro pela interface](https://cod3x.net/roteiro-packet-tracer-dhcp-interface/) e [versão por script](https://cod3x.net/packet-tracer-laboratorio-dhcp-por-script/) |
 | [`dhcp-internet-nat`](dhcp-internet-nat/) | servidor DHCP, impressora com IP fixo, 2 PCs, roteador com NAT, modem DSL, nuvem e servidor da internet com HTTP e DNS | [Servidor DHCP no Packet Tracer](https://cod3x.net/servidor-dhcp-packet-tracer/) |
+| [`ssh-roteador`](ssh-roteador/) | roteador 1941 com SSH versão 2, AAA com usuário local e vty só com SSH, switch 2960 e PC de administração | [Lab de SSH em roteadores Cisco](https://cod3x.net/lab-configuracao-do-acesso-remoto-com-ssh-em-roteadores-cisco/) |
 
 Para montar e conferir labs por script, veja também o [PT Controle](https://github.com/helio-andrade/pt-controle).
 

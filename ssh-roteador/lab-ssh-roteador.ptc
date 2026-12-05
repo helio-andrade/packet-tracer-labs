@@ -1,0 +1,64 @@
+# Laboratório de SSH no roteador Cisco: PC-ADMIN, switch 2960 e roteador 1941.
+# Rodar com: java -jar ptctl.jar lab-ssh-roteador.ptc  (Packet Tracer aberto, área de trabalho vazia)
+$lw = appWindow().getActiveWorkspace().getLogicalWorkspace()
+
+# 1) Dispositivos
+$n = $lw.addDevice("PC", "PC-PT", 260.0, 260.0)
+network().getDevice($n).setName("PC-ADMIN")
+$n = $lw.addDevice("SWITCH", "2960-24TT", 520.0, 260.0)
+network().getDevice($n).setName("SWITCH")
+$n = $lw.addDevice("ROUTER", "1941", 780.0, 260.0)
+network().getDevice($n).setName("ROTEADOR")
+
+# 2) Cabos diretos
+$lw.createLink("PC-ADMIN", "FastEthernet0", "SWITCH", "FastEthernet0/1", "ETHERNET_STRAIGHT")
+$lw.createLink("ROTEADOR", "GigabitEthernet0/0", "SWITCH", "GigabitEthernet0/1", "ETHERNET_STRAIGHT")
+$lw.addNote(225, 350, 0.0, "Fa0: 192.168.1.10/24\ngateway 192.168.1.1")
+$lw.addNote(740, 350, 0.0, "G0/0: 192.168.1.1/24\nSSH v2 (admin)")
+
+# 3) IP fixo do PC
+network().getDevice("PC-ADMIN").getPort("FastEthernet0").setIpSubnetMask("192.168.1.10", "255.255.255.0")
+network().getDevice("PC-ADMIN").setDefaultGateway("192.168.1.1")
+
+# 4) Roteador: responde "no" ao diálogo inicial e entra no modo privilegiado
+$cl = network().getDevice("ROTEADOR").getCommandLine()
+sleep 15000
+$cl.enterCommand("no")
+sleep 3000
+$cl.enterCommand("")
+sleep 1000
+$cl.enterCommand("enable")
+$cl.enterCommand("configure terminal")
+$cl.enterCommand("hostname ROTEADOR")
+$cl.enterCommand("enable secret Enable@2026")
+$cl.enterCommand("interface GigabitEthernet0/0")
+$cl.enterCommand("ip address 192.168.1.1 255.255.255.0")
+$cl.enterCommand("no shutdown")
+$cl.enterCommand("exit")
+
+# 5) SSH: domínio, chaves RSA de 2048 bits (no PT, com general-keys), versão 2, limites
+$cl.enterCommand("ip domain-name empresa.rede")
+$cl.enterCommand("crypto key generate rsa general-keys modulus 2048")
+sleep 6000
+$cl.enterCommand("ip ssh version 2")
+$cl.enterCommand("ip ssh time-out 30")
+$cl.enterCommand("ip ssh authentication-retries 3")
+
+# 6) Usuário local e AAA
+$cl.enterCommand("aaa new-model")
+$cl.enterCommand("aaa authentication login default local")
+$cl.enterCommand("username admin privilege 15 secret cisco@ssh")
+
+# 7) Linhas vty: só SSH
+$cl.enterCommand("line vty 0 4")
+$cl.enterCommand("transport input ssh")
+$cl.enterCommand("login authentication default")
+$cl.enterCommand("exec-timeout 5 0")
+$cl.enterCommand("logging synchronous")
+$cl.enterCommand("end")
+$cl.enterCommand("write memory")
+sleep 3000
+
+# 8) Conferência. Espere uns 30 s (o switch libera as portas) e, no PC-ADMIN:
+#    ssh -l admin 192.168.1.1   (senha cisco@ssh; depois enable com Enable@2026)
+term 3000 network().getDevice("ROTEADOR").getCommandLine() :: show ip ssh
