@@ -11,6 +11,7 @@ Os arquivos foram salvos no **Packet Tracer 9.0.1**; versões mais antigas podem
 | [`ssh-roteador`](ssh-roteador/) | roteador 1941 com SSH versão 2, AAA com usuário local e vty só com SSH, switch 2960 e PC de administração | [Lab de SSH em roteadores Cisco](https://cod3x.net/lab-configuracao-do-acesso-remoto-com-ssh-em-roteadores-cisco/) |
 | [`projeto-rede-2008`](projeto-rede-2008/) | projeto de rede de uma empresa: modem 1941, servidor com duas placas e DHCP, switch central, um switch por setor, 7 PCs e impressora | [Projeto de rede com Windows Server 2008 R2](https://cod3x.net/projeto-rede-windows-server-2008/) |
 | [`vlans-empresa`](vlans-empresa/) | a rede do projeto dividida em VLANs: switch 3560 de camada 3 com SVIs, troncos 802.1Q com VLAN nativa 999, DHCP com um pool por VLAN e `ip helper-address` | [VLANs na rede da empresa](https://cod3x.net/vlans-rede-empresa-packet-tracer/) |
+| [`nat-empresa`](nat-empresa/) | a rede com VLANs saindo para a internet: NAT com sobrecarga (PAT) no roteador da borda, roteador do provedor e servidor com DNS e HTTP | [NAT na rede da empresa](https://cod3x.net/nat-rede-empresa-packet-tracer/) |
 
 Para montar e conferir labs por script, veja também o [PT Controle](https://github.com/helio-andrade/pt-controle).
 

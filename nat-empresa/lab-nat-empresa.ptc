@@ -1,0 +1,145 @@
+# NAT na rede da empresa: o MODEM com NAT com sobrecarga (PAT), o roteador PROVEDOR e o servidor SITE (www.example.com) no lugar da nuvem
+# Rodar com o Packet Tracer 9.0.1 aberto numa cópia do lab-vlans-empresa.pkt: java -jar ptctl.jar lab-nat-empresa.ptc
+
+# 1. Topologia
+$lw = appWindow().getActiveWorkspace().getLogicalWorkspace()
+$lw.removeDevice("Internet")
+$n = $lw.addDevice("ROUTER", "1941", 470.0, 20.0)
+network().getDevice($n).setName("PROVEDOR")
+$s = $lw.addDevice("SERVER", "Server-PT", 760.0, 20.0)
+network().getDevice($s).setName("SITE")
+$lw.createLink("MODEM", "GigabitEthernet0/0", "PROVEDOR", "GigabitEthernet0/0", "ETHERNET_CROSS")
+$lw.createLink("PROVEDOR", "GigabitEthernet0/1", "SITE", "FastEthernet0", "ETHERNET_STRAIGHT")
+network().getDeviceCount()
+
+# 2. SITE: endereço, DNS e página
+network().getDevice("SITE").getPort("FastEthernet0").setIpSubnetMask("192.0.2.10", "255.255.255.0")
+network().getDevice("SITE").getPort("FastEthernet0").setDefaultGateway("192.0.2.1")
+network().getDevice("SITE").getPort("FastEthernet0").setDnsServerIp("192.0.2.10")
+$dns = network().getDevice("SITE").getProcess("DnsServer")
+$dns.addARecordToNameServerDb("www.example.com", "192.0.2.10")
+$dns.setEnable(true)
+$dns.isEnabled()
+$dns.getSizeOfNameServerDb()
+$h = network().getDevice("SITE").getProcess("HttpServer")
+$h.isEnabled()
+$h.getPage("index.html")
+$h = network().getDevice("SITE").getProcess("HttpServer")
+$h.setPageContents("index.html", "<html><center><font size='+2' color='blue'>www.example.com</font></center><hr><p>Voc&ecirc; chegou ao site da internet do laborat&oacute;rio.</p><p>O pedido saiu da rede da empresa pelo NAT do MODEM, com o endere&ccedil;o 198.51.100.2.</p></html>")
+$h.getPage("index.html")
+
+# 3. PROVEDOR (espera o roteador ligar; o diálogo inicial recebe "no")
+sleep 20000
+network().getDevice("PROVEDOR").getCommandLine().enterCommand("no")
+sleep 3000
+network().getDevice("PROVEDOR").getCommandLine().enterCommand("")
+sleep 2000
+network().getDevice("PROVEDOR").getCommandLine().enterCommand("")
+sleep 1000
+network().getDevice("PROVEDOR").getCommandLine().enterCommand("enable")
+sleep 250
+network().getDevice("PROVEDOR").getCommandLine().enterCommand("configure terminal")
+sleep 250
+network().getDevice("PROVEDOR").getCommandLine().enterCommand("hostname PROVEDOR")
+sleep 250
+network().getDevice("PROVEDOR").getCommandLine().enterCommand("interface GigabitEthernet0/0")
+sleep 250
+network().getDevice("PROVEDOR").getCommandLine().enterCommand(" description Cliente: MODEM da empresa")
+sleep 250
+network().getDevice("PROVEDOR").getCommandLine().enterCommand(" ip address 198.51.100.1 255.255.255.252")
+sleep 250
+network().getDevice("PROVEDOR").getCommandLine().enterCommand(" no shutdown")
+sleep 250
+network().getDevice("PROVEDOR").getCommandLine().enterCommand("interface GigabitEthernet0/1")
+sleep 250
+network().getDevice("PROVEDOR").getCommandLine().enterCommand(" description Rede do SITE")
+sleep 250
+network().getDevice("PROVEDOR").getCommandLine().enterCommand(" ip address 192.0.2.1 255.255.255.0")
+sleep 250
+network().getDevice("PROVEDOR").getCommandLine().enterCommand(" no shutdown")
+sleep 250
+network().getDevice("PROVEDOR").getCommandLine().enterCommand("end")
+sleep 250
+network().getDevice("PROVEDOR").getCommandLine().enterCommand("write memory")
+sleep 250
+sleep 2000
+network().getDevice("PROVEDOR").getCommandLine().getPrompt()
+
+# 4. Rota padrão no MODEM e DNS 192.0.2.10 nos pools
+network().getDevice("MODEM").getCommandLine().enterCommand("")
+sleep 500
+network().getDevice("MODEM").getCommandLine().enterCommand("configure terminal")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand("ip route 0.0.0.0 0.0.0.0 198.51.100.1")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand("end")
+sleep 250
+$d = network().getDevice("SERVIDOR").getProcess("DhcpServerMainProcess").getDhcpServerProcessByPortName("FastEthernet0")
+$d.getPool("serverPool").setDnsServerIp("192.0.2.10")
+$d.getPool("VLAN10-RH").setDnsServerIp("192.0.2.10")
+$d.getPool("VLAN20-FINANCEIRO").setDnsServerIp("192.0.2.10")
+$d.getPool("VLAN30-DIRETORIA").setDnsServerIp("192.0.2.10")
+$d.getPool("VLAN10-RH").getDnsServerIp()
+
+# 5. PCs renovam o endereço (DNS novo)
+network().getDevice("RH-01").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("RH-02").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("FIN-01").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("FIN-02").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("DIR-01").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("DIR-02").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("DIR-03").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+sleep 20000
+network().getDevice("RH-01").getPort("FastEthernet0").getIpAddress()
+network().getDevice("RH-01").getDnsServerIp()
+network().getDevice("FIN-01").getPort("FastEthernet0").getIpAddress()
+network().getDevice("FIN-01").getDnsServerIp()
+network().getDevice("DIR-03").getPort("FastEthernet0").getIpAddress()
+network().getDevice("DIR-03").getDnsServerIp()
+
+# 6. NAT com sobrecarga no MODEM
+network().getDevice("MODEM").getCommandLine().enterCommand("")
+sleep 500
+network().getDevice("MODEM").getCommandLine().enterCommand("enable")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand("configure terminal")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand("access-list 1 remark Redes internas da empresa")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand("access-list 1 permit 192.168.0.0 0.0.255.255")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand("interface GigabitEthernet0/1")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand(" ip nat inside")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand("interface GigabitEthernet0/0")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand(" ip nat outside")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand("exit")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand("ip nat inside source list 1 interface GigabitEthernet0/0 overload")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand("ip route 0.0.0.0 0.0.0.0 198.51.100.1")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand("end")
+sleep 250
+network().getDevice("MODEM").getCommandLine().enterCommand("write memory")
+sleep 250
+sleep 2000
+network().getDevice("MODEM").getCommandLine().getPrompt()
+
+# 7. Notas e posição do provedor
+$lw = appWindow().getActiveWorkspace().getLogicalWorkspace()
+$ids = $lw.getCanvasNoteIds()
+$lw.removeCanvasItem($ids.get(11))
+$lw.removeCanvasItem($ids.get(13))
+$lw.addNote(545, 122, 1.0, "MODEM: NAT com sobrecarga (overload)")
+$lw.addNote(545, 140, 1.0, "Gi0/0 198.51.100.2 outside | Gi0/1 203.0.113.1 inside")
+$lw.addNote(150, 12, 1.0, "PROVEDOR 198.51.100.1 | 192.0.2.1")
+$lw.addNote(150, 30, 1.0, "sem rota para as redes 192.168.x")
+$lw.addNote(820, 12, 1.0, "SITE 192.0.2.10")
+$lw.addNote(820, 30, 1.0, "DNS www.example.com e HTTP")
+$lw.addNote(840, 263, 1.0, "DHCP: um pool por VLAN | DNS 192.0.2.10")
+network().getDevice("PROVEDOR").moveToLocation(470, 32)
+network().getDevice("SITE").moveToLocation(760, 24)
