@@ -1,0 +1,79 @@
+enable
+configure terminal
+hostname SW-CORE
+vlan 10
+ name RH
+vlan 20
+ name FINANCEIRO
+vlan 30
+ name DIRETORIA
+vlan 99
+ name GERENCIA
+vlan 100
+ name SERVIDORES
+vlan 999
+ name NATIVA
+exit
+interface FastEthernet0/1
+ description SERVIDOR
+ switchport mode access
+ switchport access vlan 100
+ spanning-tree portfast
+interface FastEthernet0/2
+ description Tronco para o SW-RH
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 10,99,999
+ switchport nonegotiate
+interface FastEthernet0/3
+ description Tronco para o SW-FIN
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 20,30,99,999
+ switchport nonegotiate
+interface FastEthernet0/4
+ description Tronco para o SW-DIR
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport trunk native vlan 999
+ switchport trunk allowed vlan 30,99,999
+ switchport nonegotiate
+interface range FastEthernet0/5 - 24
+ shutdown
+interface GigabitEthernet0/2
+ shutdown
+interface GigabitEthernet0/1
+ description MODEM do provedor
+ no switchport
+ ip address 203.0.113.2 255.255.255.0
+ no shutdown
+ip routing
+interface Vlan10
+ description Gateway do RH
+ ip address 192.168.11.1 255.255.255.0
+ ip helper-address 192.168.100.10
+ no shutdown
+interface Vlan20
+ description Gateway do Financeiro
+ ip address 192.168.12.1 255.255.255.0
+ ip helper-address 192.168.100.10
+ no shutdown
+interface Vlan30
+ description Gateway da Diretoria
+ ip address 192.168.13.1 255.255.255.0
+ ip helper-address 192.168.100.10
+ no shutdown
+interface Vlan99
+ description Gerencia dos switches
+ ip address 192.168.99.1 255.255.255.0
+ no shutdown
+interface Vlan100
+ description Gateway dos servidores
+ ip address 192.168.100.1 255.255.255.0
+ no shutdown
+exit
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+end
+write memory

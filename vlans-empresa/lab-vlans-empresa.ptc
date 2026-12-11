@@ -1,0 +1,588 @@
+# VLANs na rede da empresa: uma VLAN por setor, troncos 802.1Q, roteamento no SW-CORE (3560) e DHCP com um pool por VLAN
+# Rodar com o Packet Tracer 9.0.1 aberto numa cópia do lab-projeto-rede-2008.pkt: java -jar ptctl.jar lab-vlans-empresa.ptc
+# Depois de trocar o SW-CORE, o 3560 novo abre o diálogo de configuração inicial; o script responde "no".
+
+# 1. Topologia
+$lw = appWindow().getActiveWorkspace().getLogicalWorkspace()
+$lw.removeDevice("SW-CORE")
+$lw.deleteLink("MODEM", "GigabitEthernet0/1")
+$lw.deleteLink("DIR-03", "FastEthernet0")
+$n = $lw.addDevice("MULTI_LAYER_SWITCH", "3560-24PS", 470.0, 250.0)
+network().getDevice($n).setName("SW-CORE")
+network().getDevice("Internet").moveToLocation(470, 20)
+network().getDevice("MODEM").moveToLocation(470, 130)
+network().getDevice("SERVIDOR").moveToLocation(760, 250)
+network().getDevice("SW-RH").moveToLocation(190, 390)
+network().getDevice("SW-FIN").moveToLocation(490, 390)
+network().getDevice("SW-DIR").moveToLocation(790, 390)
+network().getDevice("RH-01").moveToLocation(90, 520)
+network().getDevice("RH-02").moveToLocation(190, 520)
+network().getDevice("RH-PTR01").moveToLocation(290, 520)
+network().getDevice("FIN-01").moveToLocation(390, 520)
+network().getDevice("FIN-02").moveToLocation(490, 520)
+network().getDevice("DIR-03").moveToLocation(590, 520)
+network().getDevice("DIR-01").moveToLocation(740, 520)
+network().getDevice("DIR-02").moveToLocation(840, 520)
+$lw.createLink("MODEM", "GigabitEthernet0/1", "SW-CORE", "GigabitEthernet0/1", "ETHERNET_STRAIGHT")
+$lw.createLink("SERVIDOR", "FastEthernet1", "SW-CORE", "FastEthernet0/1", "ETHERNET_STRAIGHT")
+$lw.createLink("SW-CORE", "FastEthernet0/2", "SW-RH", "GigabitEthernet0/1", "ETHERNET_CROSS")
+$lw.createLink("SW-CORE", "FastEthernet0/3", "SW-FIN", "GigabitEthernet0/1", "ETHERNET_CROSS")
+$lw.createLink("SW-CORE", "FastEthernet0/4", "SW-DIR", "GigabitEthernet0/1", "ETHERNET_CROSS")
+$lw.createLink("DIR-03", "FastEthernet0", "SW-FIN", "FastEthernet0/3", "ETHERNET_STRAIGHT")
+$lw.getCanvasNoteIds()
+network().getDeviceCount()
+
+# 2. Tira as notas antigas
+$lw = appWindow().getActiveWorkspace().getLogicalWorkspace()
+$ids = $lw.getCanvasNoteIds()
+$lw.removeCanvasItem($ids.get(2))
+$lw.removeCanvasItem($ids.get(3))
+$lw.removeCanvasItem($ids.get(4))
+$lw.removeCanvasItem($ids.get(5))
+$lw.removeCanvasItem($ids.get(6))
+$lw.removeCanvasItem($ids.get(7))
+
+# 3. SERVIDOR
+$lw = appWindow().getActiveWorkspace().getLogicalWorkspace()
+$lw.deleteLink("SERVIDOR", "FastEthernet1")
+network().getDevice("SERVIDOR").setPower(false)
+network().getDevice("SERVIDOR").removeModule("1")
+network().getDevice("SERVIDOR").setPower(true)
+sleep 3000
+$lw.createLink("SERVIDOR", "FastEthernet0", "SW-CORE", "FastEthernet0/1", "ETHERNET_STRAIGHT")
+network().getDevice("SERVIDOR").getPort("FastEthernet0").setIpSubnetMask("192.168.100.10", "255.255.255.0")
+network().getDevice("SERVIDOR").getPort("FastEthernet0").setDefaultGateway("192.168.100.1")
+$d = network().getDevice("SERVIDOR").getProcess("DhcpServerMainProcess").getDhcpServerProcessByPortName("FastEthernet0")
+$p = $d.getPool("serverPool")
+$p.setNetworkMask("192.168.100.0", "255.255.255.0")
+$p.setDefaultRouter("192.168.100.1")
+$p.setDnsServerIp("192.168.100.10")
+$p.setStartIp("192.168.100.100")
+$p.setEndIp("192.168.100.199")
+$p.setMaxUsers(100)
+$d.removePool("VLAN10-RH")
+$d.addPool("VLAN10-RH")
+$p = $d.getPool("VLAN10-RH")
+$p.setNetworkMask("192.168.11.0", "255.255.255.0")
+$p.setDefaultRouter("192.168.11.1")
+$p.setDnsServerIp("192.168.100.10")
+$p.setStartIp("192.168.11.100")
+$p.setEndIp("192.168.11.199")
+$p.setMaxUsers(100)
+$d.removePool("VLAN20-FINANCEIRO")
+$d.addPool("VLAN20-FINANCEIRO")
+$p = $d.getPool("VLAN20-FINANCEIRO")
+$p.setNetworkMask("192.168.12.0", "255.255.255.0")
+$p.setDefaultRouter("192.168.12.1")
+$p.setDnsServerIp("192.168.100.10")
+$p.setStartIp("192.168.12.100")
+$p.setEndIp("192.168.12.199")
+$p.setMaxUsers(100)
+$d.removePool("VLAN30-DIRETORIA")
+$d.addPool("VLAN30-DIRETORIA")
+$p = $d.getPool("VLAN30-DIRETORIA")
+$p.setNetworkMask("192.168.13.0", "255.255.255.0")
+$p.setDefaultRouter("192.168.13.1")
+$p.setDnsServerIp("192.168.100.10")
+$p.setStartIp("192.168.13.100")
+$p.setEndIp("192.168.13.199")
+$p.setMaxUsers(100)
+$d.setEnable(true)
+$d.getPoolCount()
+network().getDevice("RH-PTR01").getPort("FastEthernet0").setIpSubnetMask("192.168.11.10", "255.255.255.0")
+network().getDevice("RH-PTR01").getPort("FastEthernet0").setDefaultGateway("192.168.11.1")
+network().getDevice("SERVIDOR").getPort("FastEthernet0").getIpAddress()
+network().getDevice("SERVIDOR").getPortCount()
+
+# 4. SW-CORE (espera os links subirem)
+sleep 30000
+network().getDevice("SW-CORE").getCommandLine().enterCommand("no")
+sleep 3000
+network().getDevice("SW-CORE").getCommandLine().enterCommand("")
+sleep 2000
+network().getDevice("SW-CORE").getCommandLine().getPrompt()
+network().getDevice("SW-CORE").getCommandLine().enterCommand("enable")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("configure terminal")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("hostname SW-CORE")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("vlan 10")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("name RH")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("vlan 20")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("name FINANCEIRO")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("vlan 30")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("name DIRETORIA")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("vlan 99")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("name GERENCIA")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("vlan 100")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("name SERVIDORES")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("vlan 999")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("name NATIVA")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("exit")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("interface FastEthernet0/1")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("description SERVIDOR")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport mode access")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport access vlan 100")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("spanning-tree portfast")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("interface FastEthernet0/2")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("description Tronco para o SW-RH")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport trunk encapsulation dot1q")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport mode trunk")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport trunk native vlan 999")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport trunk allowed vlan 10,99,999")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport nonegotiate")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("interface FastEthernet0/3")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("description Tronco para o SW-FIN")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport trunk encapsulation dot1q")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport mode trunk")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport trunk native vlan 999")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport trunk allowed vlan 20,30,99,999")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport nonegotiate")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("interface FastEthernet0/4")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("description Tronco para o SW-DIR")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport trunk encapsulation dot1q")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport mode trunk")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport trunk native vlan 999")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport trunk allowed vlan 30,99,999")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("switchport nonegotiate")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("interface range FastEthernet0/5 - 24")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("shutdown")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("interface GigabitEthernet0/2")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("shutdown")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("interface GigabitEthernet0/1")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("description MODEM do provedor")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("no switchport")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("ip address 203.0.113.2 255.255.255.0")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("no shutdown")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("ip routing")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("interface Vlan10")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("description Gateway do RH")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("ip address 192.168.11.1 255.255.255.0")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("ip helper-address 192.168.100.10")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("no shutdown")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("interface Vlan20")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("description Gateway do Financeiro")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("ip address 192.168.12.1 255.255.255.0")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("ip helper-address 192.168.100.10")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("no shutdown")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("interface Vlan30")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("description Gateway da Diretoria")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("ip address 192.168.13.1 255.255.255.0")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("ip helper-address 192.168.100.10")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("no shutdown")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("interface Vlan99")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("description Gerencia dos switches")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("ip address 192.168.99.1 255.255.255.0")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("no shutdown")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("interface Vlan100")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("description Gateway dos servidores")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("ip address 192.168.100.1 255.255.255.0")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("no shutdown")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("exit")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("ip route 0.0.0.0 0.0.0.0 203.0.113.1")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("end")
+sleep 200
+network().getDevice("SW-CORE").getCommandLine().enterCommand("write memory")
+sleep 200
+sleep 2000
+network().getDevice("SW-CORE").getCommandLine().getPrompt()
+
+# 5. Switches dos setores e MODEM
+# SW-RH
+network().getDevice("SW-RH").getCommandLine().enterCommand("")
+sleep 400
+network().getDevice("SW-RH").getCommandLine().enterCommand("enable")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("configure terminal")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("hostname SW-RH")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("vlan 10")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("name RH")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("vlan 99")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("name GERENCIA")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("vlan 999")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("name NATIVA")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("exit")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("interface FastEthernet0/1")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("switchport mode access")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("switchport access vlan 10")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("spanning-tree portfast")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("interface FastEthernet0/2")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("switchport mode access")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("switchport access vlan 10")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("spanning-tree portfast")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("interface FastEthernet0/3")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("switchport mode access")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("switchport access vlan 10")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("spanning-tree portfast")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("interface GigabitEthernet0/1")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("description Tronco para o SW-CORE")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("switchport mode trunk")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("switchport trunk native vlan 999")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("switchport trunk allowed vlan 10,99,999")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("switchport nonegotiate")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("interface range FastEthernet0/4 - 24")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("shutdown")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("interface GigabitEthernet0/2")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("shutdown")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("interface Vlan1")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("shutdown")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("interface Vlan99")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("description Gerencia")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("ip address 192.168.99.11 255.255.255.0")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("no shutdown")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("exit")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("ip default-gateway 192.168.99.1")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("end")
+sleep 150
+network().getDevice("SW-RH").getCommandLine().enterCommand("write memory")
+sleep 150
+sleep 1500
+network().getDevice("SW-RH").getCommandLine().getPrompt()
+# SW-FIN
+network().getDevice("SW-FIN").getCommandLine().enterCommand("")
+sleep 400
+network().getDevice("SW-FIN").getCommandLine().enterCommand("enable")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("configure terminal")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("hostname SW-FIN")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("vlan 20")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("name FINANCEIRO")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("vlan 30")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("name DIRETORIA")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("vlan 99")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("name GERENCIA")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("vlan 999")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("name NATIVA")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("exit")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("interface FastEthernet0/1")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("switchport mode access")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("switchport access vlan 20")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("spanning-tree portfast")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("interface FastEthernet0/2")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("switchport mode access")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("switchport access vlan 20")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("spanning-tree portfast")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("interface FastEthernet0/3")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("switchport mode access")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("switchport access vlan 30")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("spanning-tree portfast")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("interface GigabitEthernet0/1")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("description Tronco para o SW-CORE")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("switchport mode trunk")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("switchport trunk native vlan 999")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("switchport trunk allowed vlan 20,30,99,999")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("switchport nonegotiate")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("interface range FastEthernet0/4 - 24")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("shutdown")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("interface GigabitEthernet0/2")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("shutdown")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("interface Vlan1")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("shutdown")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("interface Vlan99")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("description Gerencia")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("ip address 192.168.99.12 255.255.255.0")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("no shutdown")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("exit")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("ip default-gateway 192.168.99.1")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("end")
+sleep 150
+network().getDevice("SW-FIN").getCommandLine().enterCommand("write memory")
+sleep 150
+sleep 1500
+network().getDevice("SW-FIN").getCommandLine().getPrompt()
+# SW-DIR
+network().getDevice("SW-DIR").getCommandLine().enterCommand("")
+sleep 400
+network().getDevice("SW-DIR").getCommandLine().enterCommand("enable")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("configure terminal")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("hostname SW-DIR")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("vlan 30")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("name DIRETORIA")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("vlan 99")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("name GERENCIA")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("vlan 999")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("name NATIVA")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("exit")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("interface FastEthernet0/1")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("switchport mode access")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("switchport access vlan 30")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("spanning-tree portfast")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("interface FastEthernet0/2")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("switchport mode access")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("switchport access vlan 30")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("spanning-tree portfast")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("interface GigabitEthernet0/1")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("description Tronco para o SW-CORE")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("switchport mode trunk")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("switchport trunk native vlan 999")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("switchport trunk allowed vlan 30,99,999")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("switchport nonegotiate")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("interface range FastEthernet0/3 - 24")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("shutdown")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("interface GigabitEthernet0/2")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("shutdown")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("interface Vlan1")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("shutdown")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("interface Vlan99")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("description Gerencia")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("ip address 192.168.99.13 255.255.255.0")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("no shutdown")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("exit")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("ip default-gateway 192.168.99.1")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("end")
+sleep 150
+network().getDevice("SW-DIR").getCommandLine().enterCommand("write memory")
+sleep 150
+sleep 1500
+network().getDevice("SW-DIR").getCommandLine().getPrompt()
+# MODEM
+network().getDevice("MODEM").getCommandLine().enterCommand("")
+sleep 400
+network().getDevice("MODEM").getCommandLine().enterCommand("enable")
+sleep 150
+network().getDevice("MODEM").getCommandLine().enterCommand("configure terminal")
+sleep 150
+network().getDevice("MODEM").getCommandLine().enterCommand("ip route 192.168.0.0 255.255.0.0 203.0.113.2")
+sleep 150
+network().getDevice("MODEM").getCommandLine().enterCommand("end")
+sleep 150
+network().getDevice("MODEM").getCommandLine().enterCommand("write memory")
+sleep 150
+sleep 1500
+network().getDevice("MODEM").getCommandLine().getPrompt()
+
+# 6. DHCP nos PCs (espera os troncos)
+sleep 30000
+network().getDevice("RH-01").getPort("FastEthernet0").setDhcpClientFlag(true)
+network().getDevice("RH-01").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("RH-02").getPort("FastEthernet0").setDhcpClientFlag(true)
+network().getDevice("RH-02").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("FIN-01").getPort("FastEthernet0").setDhcpClientFlag(true)
+network().getDevice("FIN-01").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("FIN-02").getPort("FastEthernet0").setDhcpClientFlag(true)
+network().getDevice("FIN-02").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("DIR-01").getPort("FastEthernet0").setDhcpClientFlag(true)
+network().getDevice("DIR-01").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("DIR-02").getPort("FastEthernet0").setDhcpClientFlag(true)
+network().getDevice("DIR-02").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+network().getDevice("DIR-03").getPort("FastEthernet0").setDhcpClientFlag(true)
+network().getDevice("DIR-03").getProcess("DhcpClient").dhcpRun("FastEthernet0")
+sleep 30000
+network().getDevice("RH-01").getPort("FastEthernet0").getIpAddress()
+network().getDevice("RH-01").getPort("FastEthernet0").getDefaultGateway()
+network().getDevice("RH-02").getPort("FastEthernet0").getIpAddress()
+network().getDevice("RH-02").getPort("FastEthernet0").getDefaultGateway()
+network().getDevice("FIN-01").getPort("FastEthernet0").getIpAddress()
+network().getDevice("FIN-01").getPort("FastEthernet0").getDefaultGateway()
+network().getDevice("FIN-02").getPort("FastEthernet0").getIpAddress()
+network().getDevice("FIN-02").getPort("FastEthernet0").getDefaultGateway()
+network().getDevice("DIR-01").getPort("FastEthernet0").getIpAddress()
+network().getDevice("DIR-01").getPort("FastEthernet0").getDefaultGateway()
+network().getDevice("DIR-02").getPort("FastEthernet0").getIpAddress()
+network().getDevice("DIR-02").getPort("FastEthernet0").getDefaultGateway()
+network().getDevice("DIR-03").getPort("FastEthernet0").getIpAddress()
+network().getDevice("DIR-03").getPort("FastEthernet0").getDefaultGateway()
+
+# 7. Notas
+$lw = appWindow().getActiveWorkspace().getLogicalWorkspace()
+$lw.addNote(545, 135, 1.0, "Modem do provedor 203.0.113.1 | rota para 192.168.0.0/16 via SW-CORE")
+$lw.addNote(80, 230, 1.0, "SW-CORE (3560): roteamento entre as VLANs")
+$lw.addNote(80, 248, 1.0, "Gi0/1 203.0.113.2 | ip helper-address 192.168.100.10")
+$lw.addNote(80, 200, 1.0, "Troncos 802.1Q: nativa 999 | gerencia na VLAN 99")
+$lw.addNote(840, 245, 1.0, "SERVIDOR 192.168.100.10 (VLAN 100 SERVIDORES)")
+$lw.addNote(840, 263, 1.0, "DHCP com um pool por VLAN")
+$lw.addNote(40, 585, 1.0, "VLAN 10 RH 192.168.11.0/24 (impressora .10)")
+$lw.addNote(355, 585, 1.0, "VLAN 20 FINANCEIRO 192.168.12.0/24")
+$lw.addNote(355, 603, 1.0, "DIR-03 fica aqui, mas na VLAN 30")
+$lw.addNote(700, 585, 1.0, "VLAN 30 DIRETORIA 192.168.13.0/24")
