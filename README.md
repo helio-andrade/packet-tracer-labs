@@ -14,6 +14,7 @@ Os arquivos foram salvos no **Packet Tracer 9.0.1**; versões mais antigas podem
 | [`vlans-empresa`](vlans-empresa/) | a rede do projeto dividida em VLANs: switch 3560 de camada 3 com SVIs, troncos 802.1Q com VLAN nativa 999, DHCP com um pool por VLAN e `ip helper-address` | [VLANs na rede da empresa](https://cod3x.net/vlans-rede-empresa-packet-tracer/) |
 | [`nat-empresa`](nat-empresa/) | a rede com VLANs saindo para a internet: NAT com sobrecarga (PAT) no roteador da borda, roteador do provedor e servidor com DNS e HTTP | [NAT na rede da empresa](https://cod3x.net/nat-rede-empresa-packet-tracer/) |
 | [`nuvem-cloud-pt`](nuvem-cloud-pt/) | três labs com a nuvem (Cloud-PT): DSL com DHCP e PPPoE, cabo com roteador doméstico e TV, Frame Relay com LMI Cisco, ANSI e Q.933a, subinterfaces e OSPF, e acesso discado | [A nuvem do Packet Tracer em três labs](https://cod3x.net/nuvem-cloud-pt-packet-tracer/) |
+| [`dhcp-roteador-cisco`](dhcp-roteador-cisco/) | servidor DHCP num roteador Cisco: um pool por VLAN com subinterfaces, faixas excluídas, filial com `ip helper-address`, switches com gerência por DHCP e conflito de endereço | [Servidor DHCP no roteador Cisco](https://cod3x.net/servidor-dhcp-roteador-cisco-packet-tracer/) |
 
 Para montar e conferir labs por script, veja também o [PT Controle](https://github.com/helio-andrade/pt-controle).
 

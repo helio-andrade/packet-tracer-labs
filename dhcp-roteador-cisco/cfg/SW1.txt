@@ -1,0 +1,28 @@
+enable
+configure terminal
+hostname SW1
+no ip domain-lookup
+vlan 10
+ name ADM
+vlan 20
+ name LAB
+vlan 99
+ name GERENCIA
+interface range FastEthernet0/1 - 10
+ switchport mode access
+ switchport access vlan 10
+interface range FastEthernet0/11 - 20
+ switchport mode access
+ switchport access vlan 20
+interface GigabitEthernet0/1
+ description tronco para o R1
+ switchport mode trunk
+interface Vlan1
+ no ip address
+ shutdown
+interface Vlan99
+ description gerencia por DHCP
+ ip address dhcp
+ no shutdown
+end
+write memory

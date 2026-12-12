@@ -1,0 +1,49 @@
+enable
+configure terminal
+hostname R1
+no ip domain-lookup
+interface GigabitEthernet0/0
+ description tronco para o SW1
+ no ip address
+ no shutdown
+interface GigabitEthernet0/0.10
+ description VLAN 10 ADM
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+interface GigabitEthernet0/0.20
+ description VLAN 20 LAB
+ encapsulation dot1Q 20
+ ip address 192.168.20.1 255.255.255.0
+interface GigabitEthernet0/0.99
+ description VLAN 99 GERENCIA
+ encapsulation dot1Q 99
+ ip address 192.168.99.1 255.255.255.0
+interface GigabitEthernet0/1
+ description enlace com o R2 (filial)
+ ip address 10.0.0.1 255.255.255.252
+ no shutdown
+ip route 192.168.30.0 255.255.255.0 10.0.0.2
+ip dhcp excluded-address 192.168.10.1 192.168.10.19
+ip dhcp excluded-address 192.168.20.1 192.168.20.9
+ip dhcp excluded-address 192.168.30.1 192.168.30.9
+ip dhcp excluded-address 192.168.99.1 192.168.99.9
+ip dhcp pool ADM
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 192.168.10.5
+ domain-name empresa.internal
+ip dhcp pool LAB
+ network 192.168.20.0 255.255.255.0
+ default-router 192.168.20.1
+ dns-server 192.168.10.5
+ domain-name lab.empresa.internal
+ip dhcp pool FILIAL
+ network 192.168.30.0 255.255.255.0
+ default-router 192.168.30.1
+ dns-server 192.168.10.5
+ domain-name filial.empresa.internal
+ip dhcp pool GERENCIA
+ network 192.168.99.0 255.255.255.0
+ default-router 192.168.99.1
+end
+write memory
