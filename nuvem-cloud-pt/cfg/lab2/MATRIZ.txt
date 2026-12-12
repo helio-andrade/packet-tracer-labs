@@ -1,0 +1,37 @@
+enable
+configure terminal
+hostname MATRIZ
+no ip domain-lookup
+interface GigabitEthernet0/0
+ ip address 192.168.10.1 255.255.255.0
+ no shutdown
+interface Serial0/0/0
+ no ip address
+ encapsulation frame-relay
+ frame-relay lmi-type cisco
+ no shutdown
+interface Serial0/0/0.102 point-to-point
+ description PVC para a FILIAL1 (DLCI 102)
+ ip address 10.1.12.1 255.255.255.252
+ frame-relay interface-dlci 102
+interface Serial0/0/0.103 point-to-point
+ description PVC para a FILIAL2 (DLCI 103)
+ ip address 10.1.13.1 255.255.255.252
+ frame-relay interface-dlci 103
+interface Serial0/0/1
+ no ip address
+ encapsulation frame-relay
+ frame-relay lmi-type q933a
+ no shutdown
+interface Serial0/0/1.10 multipoint
+ description Hub da rede multiponto (FILIAL3 e FILIAL4)
+ ip address 10.1.100.1 255.255.255.248
+ frame-relay map ip 10.1.100.3 104 broadcast ietf
+ frame-relay map ip 10.1.100.4 105 broadcast
+router ospf 1
+ network 192.168.10.0 0.0.0.255 area 0
+ network 10.1.0.0 0.0.255.255 area 0
+ neighbor 10.1.100.3
+ neighbor 10.1.100.4
+end
+write memory

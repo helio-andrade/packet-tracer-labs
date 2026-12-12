@@ -1,0 +1,38 @@
+enable
+configure terminal
+hostname PROVEDOR
+no ip domain-lookup
+interface GigabitEthernet0/0
+ description acesso DSL (Ethernet6 da nuvem)
+ ip address 100.64.1.1 255.255.255.0
+ pppoe enable group global
+ no shutdown
+interface GigabitEthernet0/1
+ description acesso cabo (FastEthernet8 da nuvem)
+ ip address 100.64.2.1 255.255.255.0
+ no shutdown
+interface GigabitEthernet0/2
+ description servidores do provedor
+ ip address 203.0.113.1 255.255.255.0
+ no shutdown
+ip dhcp excluded-address 100.64.1.1 100.64.1.9
+ip dhcp excluded-address 100.64.2.1 100.64.2.9
+ip dhcp pool DSL
+ network 100.64.1.0 255.255.255.0
+ default-router 100.64.1.1
+ dns-server 203.0.113.10
+ip dhcp pool CABO
+ network 100.64.2.0 255.255.255.0
+ default-router 100.64.2.1
+ dns-server 203.0.113.10
+username casab password cisco123
+username empresad password cisco123
+ip local pool PPPOE 100.64.10.10 100.64.10.50
+interface Virtual-Template1
+ ip unnumbered GigabitEthernet0/0
+ peer default ip address pool PPPOE
+ ppp authentication chap
+bba-group pppoe global
+ virtual-template 1
+end
+write memory

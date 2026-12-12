@@ -1,0 +1,18 @@
+enable
+configure terminal
+hostname FILIAL1
+no ip domain-lookup
+interface GigabitEthernet0/0
+ ip address 192.168.11.1 255.255.255.0
+ no shutdown
+interface Serial0/0/0
+ description Interface fisica: o DLCI 201 vem pelo Inverse ARP
+ ip address 10.1.12.2 255.255.255.252
+ encapsulation frame-relay
+ ip ospf network point-to-point
+ no shutdown
+router ospf 1
+ network 192.168.11.0 0.0.0.255 area 0
+ network 10.1.12.0 0.0.0.3 area 0
+end
+write memory

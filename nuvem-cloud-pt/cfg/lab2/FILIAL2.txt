@@ -1,0 +1,20 @@
+enable
+configure terminal
+hostname FILIAL2
+no ip domain-lookup
+interface GigabitEthernet0/0
+ ip address 192.168.12.1 255.255.255.0
+ no shutdown
+interface Serial0/0/0
+ no ip address
+ encapsulation frame-relay
+ frame-relay lmi-type ansi
+ no shutdown
+interface Serial0/0/0.301 point-to-point
+ ip address 10.1.13.2 255.255.255.252
+ frame-relay interface-dlci 301
+router ospf 1
+ network 192.168.12.0 0.0.0.255 area 0
+ network 10.1.13.0 0.0.0.3 area 0
+end
+write memory

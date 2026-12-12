@@ -1,0 +1,11 @@
+enable
+configure terminal
+hostname CENTRAL
+no ip domain-lookup
+username casa1 password cisco1
+username casa2 password cisco2
+interface FastEthernet0/0
+ ip address 172.16.1.1 255.255.255.0
+ no shutdown
+end
+write memory

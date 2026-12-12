@@ -1,0 +1,19 @@
+enable
+configure terminal
+hostname EMPRESA-D
+no ip domain-lookup
+interface GigabitEthernet0/0
+ description WAN: modem DSL (PPPoE)
+ no ip address
+ pppoe-client dial-pool-number 1
+ no shutdown
+interface Dialer1
+ ip address negotiated
+ ip mtu 1492
+ encapsulation ppp
+ dialer pool 1
+ ppp chap hostname empresad
+ ppp chap password cisco123
+ip route 0.0.0.0 0.0.0.0 Dialer1
+end
+write memory
