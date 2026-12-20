@@ -1,0 +1,42 @@
+! Configuração básica do R1 (Cisco 1941, IOS 15.1 no Packet Tracer 9.0.1), na ordem das aulas.
+! As senhas são só deste laboratório.
+enable
+configure terminal
+hostname R1
+no ip domain-lookup
+enable secret Enable@2026
+security passwords min-length 8
+line console 0
+ password Console@2026
+ login
+ exec-timeout 5 0
+ logging synchronous
+ exit
+service password-encryption
+banner motd #Acesso restrito. Somente pessoas autorizadas.#
+interface GigabitEthernet0/0
+ description LAN 192.168.0.0/24
+ ip address 192.168.0.254 255.255.255.0
+ no shutdown
+ exit
+line vty 0 4
+ password Telnet@2026
+ login
+ exec-timeout 10 0
+ exit
+! SSH (substitui o Telnet)
+ip domain-name cod3x.lab
+crypto key generate rsa general-keys modulus 2048
+ip ssh version 2
+ip ssh time-out 60
+ip ssh authentication-retries 3
+username admin secret Admin@2026
+access-list 10 permit 192.168.0.0 0.0.0.255
+line vty 0 4
+ login local
+ transport input ssh
+ access-class 10 in
+ exit
+login block-for 120 attempts 3 within 60
+end
+copy running-config startup-config
