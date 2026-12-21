@@ -18,12 +18,14 @@ Um roteador 1941, um switch 2960 e dois PCs. O PC-ADMIN também fica ligado ao c
 - SSH versão 2 com chaves RSA de 2048 bits, usuário local `admin`, vty com `login local` e `transport input ssh`.
 - ACL 10 nas vty (`access-class 10 in`) e `login block-for 120 attempts 3 within 60`.
 
-Os comandos, na ordem das aulas, estão em [`comandos-r1.txt`](comandos-r1.txt). As senhas são só deste lab: `Enable@2026` (enable), `Console@2026` (console) e `admin` / `Admin@2026` (SSH).
+Os comandos, na ordem das aulas, estão em [`comandos-r1.txt`](comandos-r1.txt). Para aplicar tudo de uma vez, cole [`config-completa-r1.txt`](config-completa-r1.txt) no console do roteador zerado (em `Router>`); o resultado esperado está em [`show-run-final-r1.txt`](show-run-final-r1.txt). As senhas são só deste lab: `Enable@2026` (enable), `Console@2026` (console) e `admin` / `Admin@2026` (SSH).
 
 ## Arquivos
 
 - `lab-config-basica-roteador.pkt`: o lab com o roteador já configurado (Packet Tracer 9.0.1). Para praticar do zero, no console do R1: `erase startup-config` e `reload`.
-- `comandos-r1.txt`: a configuração do R1.
+- `comandos-r1.txt`: a configuração do R1, na ordem das aulas.
+- `config-completa-r1.txt`: a configuração completa, sem os comandos do Telnet, para colar de uma vez.
+- `show-run-final-r1.txt`: o `show running-config` do R1 depois de colar o script (1.289 bytes).
 
 ## Como testar
 
@@ -43,9 +45,10 @@ O `telnet 192.168.0.254` abre a conexão, mas o roteador a fecha na hora, porque
 ## Observações do Packet Tracer 9.0.1
 
 - A sintaxe `crypto key generate rsa modulus 2048` é recusada; use `crypto key generate rsa general-keys modulus 2048`.
-- O `exec-timeout 10 0` das vty não aparece no `show running-config`: 10 minutos é o valor padrão.
+- O `exec-timeout 10 0` das vty e o `ip ssh authentication-retries 3` não aparecem no `show running-config`: são os valores padrão.
+- O `erase startup-config` não apaga as chaves RSA: ao gerar de novo, o IOS avisa `% You already have RSA keys defined` e as substitui.
 - Logo depois de abrir o lab, espere uns 30 s: o switch leva esse tempo para liberar as portas.
 
 ## Passo a passo
 
-- [Seção "Configuração básica de roteadores Cisco"](https://cod3x.net/c/24881/) do curso Laboratórios de Redes de Computadores, em 13 aulas, começando por [Topologia do laboratório](https://cod3x.net/c/24881/a/24928/).
+- [Seção "Configuração básica de roteadores Cisco"](https://cod3x.net/c/24881/) do curso Laboratórios de Redes de Computadores, em 14 aulas, começando por [Topologia do laboratório](https://cod3x.net/c/24881/a/24928/). A aula [Configuração completa](https://cod3x.net/c/24881/a/24948/) reúne o script inteiro e a configuração final.
